@@ -15,7 +15,7 @@ jobs:
         run: |
           uv pip install torch --torch-backend cpu
           uv pip install vllm --torch-backend cpu --extra-index-url https://wheels.vllm.ai/nightly/cpu --index-strategy unsafe-best-match || uv pip install vllm --torch-backend auto
-          uv pip install pytest pytest-asyncio tblib pytest-forked pytest-timeout pytest-rerunfailures pytest-shard httpx openai
+          uv pip install -r requirements/common.txt pytest pytest-asyncio tblib pytest-forked pytest-timeout pytest-rerunfailures pytest-shard
           python - <<'P'
           import vllm; print(vllm.__version__, vllm.__file__)
           P
