@@ -32,5 +32,5 @@ jobs:
           PY
           T="tests/reasoning/test_ernie45_reasoning_parser.py tests/entrypoints/unit_tests/openai/chat_completion/test_serving_chat.py"
           echo "=== WITH FIX"; python -m pytest $T -q -k "ernie45" 2>&1 | tail -25
-          cd $GITHUB_WORKSPACE && git show HEAD~1~1:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py 2>/dev/null || (git fetch --depth 3 origin $GITHUB_REF && git show FETCH_HEAD~2:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py)
+          cd $GITHUB_WORKSPACE && git fetch -q --depth 1 https://github.com/vllm-project/vllm c389fd6fa035d0f650b1ceb9e653d3a9dcbd1247 && git show FETCH_HEAD:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py && (diff $SP/reasoning/ernie45_reasoning_parser.py vllm/reasoning/ernie45_reasoning_parser.py || true)
           cd /tmp/t; echo "=== BASE PARSER"; python -m pytest $T -q -k "ernie45" 2>&1 | tail -25
