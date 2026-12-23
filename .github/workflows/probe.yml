@@ -1,0 +1,30 @@
+name: probe
+on:
+  push:
+    branches: ["probe-*"]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: astral-sh/setup-uv@v7
+        with: {python-version: "3.12", activate-environment: true, enable-cache: false}
+      - name: install (python only, CPU wheel deps from the nightly wheel)
+        run: |
+          uv pip install torch --torch-backend cpu
+          uv pip install vllm --torch-backend cpu --extra-index-url https://wheels.vllm.ai/nightly/cpu --index-strategy unsafe-best-match || uv pip install vllm --torch-backend auto
+          uv pip install pytest pytest-asyncio
+          python - <<'P'
+          import vllm; print(vllm.__version__, vllm.__file__)
+          P
+      - name: overlay the branch's python files on the wheel and run
+        run: |
+          SP=$(cd / && python -c "import vllm,os;print(os.path.dirname(vllm.__file__))")
+          cp -r vllm/. $SP/
+          mkdir /tmp/t && cp -r tests pyproject.toml /tmp/t/ && cd /tmp/t
+          T="tests/reasoning/test_ernie45_reasoning_parser.py tests/entrypoints/unit_tests/openai/chat_completion/test_serving_chat.py"
+          echo "=== WITH FIX"; python -m pytest $T -q -k "ernie45" 2>&1 | tail -25
+          cd $GITHUB_WORKSPACE && git show HEAD~1~1:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py 2>/dev/null || (git fetch --depth 3 origin $GITHUB_REF && git show FETCH_HEAD~2:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py)
+          cd /tmp/t; echo "=== BASE PARSER"; python -m pytest $T -q -k "ernie45" 2>&1 | tail -25
