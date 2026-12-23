@@ -24,6 +24,12 @@ jobs:
           SP=$(cd / && python -c "import vllm,os;print(os.path.dirname(vllm.__file__))")
           cp -r vllm/. $SP/
           mkdir /tmp/t && cp -r tests pyproject.toml /tmp/t/ && cd /tmp/t
+          python - <<'PY'
+          import re
+          p='tests/conftest.py'; c=open(p).read()
+          c2=re.sub(r"(def should_do_global_cleanup_after_test\(.*?\).*?:\n)", r"\1    return False\n", c, count=1, flags=re.S)
+          assert c2!=c; open(p,'w').write(c2)
+          PY
           T="tests/reasoning/test_ernie45_reasoning_parser.py tests/entrypoints/unit_tests/openai/chat_completion/test_serving_chat.py"
           echo "=== WITH FIX"; python -m pytest $T -q -k "ernie45" 2>&1 | tail -25
           cd $GITHUB_WORKSPACE && git show HEAD~1~1:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py 2>/dev/null || (git fetch --depth 3 origin $GITHUB_REF && git show FETCH_HEAD~2:vllm/reasoning/ernie45_reasoning_parser.py > $SP/reasoning/ernie45_reasoning_parser.py)
